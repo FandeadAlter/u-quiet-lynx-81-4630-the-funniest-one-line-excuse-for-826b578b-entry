@@ -20,20 +20,41 @@ MAX_CHARS = 200
 DEFAULT_OUTPUT = "/output/entry.txt"
 
 
-def compose_excuse():
-    """Join the fragments, punctuating the revelation before the twist."""
-    parts = [APOLOGY, HIDING, CONFESSION, REVELATION + " —", TWIST]
-    line = " ".join(parts)
-    # Collapse any accidental double spaces from fragment joins.
+def excuse_fragments():
+    """Return the joke beats in order, revelation punctuated for the twist."""
+    return (APOLOGY, HIDING, CONFESSION, REVELATION + " —", TWIST)
+
+
+def normalize_spacing(line):
+    """Collapse any accidental double spaces from fragment joins."""
     return " ".join(line.split())
 
 
+def compose_excuse():
+    """Assemble the named fragments into the single excuse line."""
+    return normalize_spacing(" ".join(excuse_fragments()))
+
+
 def check_gate(line):
-    """Raise ValueError unless the line passes the one-line gate."""
+    """Raise ValueError unless the line passes the one-line gate.
+
+    Beyond the length and single-line rules, every named joke beat --
+    apology, hiding place, confession, revelation, and twist -- must
+    survive assembly in order, with clean single spacing throughout,
+    so a future fragment edit cannot silently drop the punchline.
+    """
     if not line.strip():
         raise ValueError("excuse is empty")
     if "\n" in line or "\r" in line:
         raise ValueError("excuse must be exactly one line")
+    if line != normalize_spacing(line):
+        raise ValueError("excuse must use clean single spacing")
+    position = 0
+    for fragment in excuse_fragments():
+        found = line.find(fragment, position)
+        if found < 0:
+            raise ValueError("excuse is missing a joke beat: %r" % fragment)
+        position = found + len(fragment)
     if len(line) > MAX_CHARS:
         raise ValueError(
             "excuse is %d characters, over the %d limit" % (len(line), MAX_CHARS)
